@@ -1,0 +1,354 @@
+#define F_CPU 16000000L // Clock Speed 16 Mhz
+#include <Servo.h>
+
+
+// Front A & B
+Servo FRA; // Front Right A
+Servo FRB; // Front Right B
+Servo FLA; // Front Left A
+Servo FLB; // Front Left B
+
+// Back A & B
+Servo BRA; // Back Right A
+Servo BRB; // Back Right B
+Servo BLA; // Back Left A
+Servo BLB; // Back Right B
+
+const unsigned int MaxCommands = 8;
+
+const int ledPin = 7;  // the number of the LED pin
+const long interval = 1000;  // interval at which to blink (milliseconds)
+int ledState = LOW;  // ledState used to set the LED
+
+void setup() {
+  Serial.begin(115200);
+  Serial.println(F("RoboDog says Hello!"));
+
+  Serial.print(F("Initializing Pins"));
+  pinMode(ledPin, OUTPUT);
+  digitalWrite(ledPin, HIGH);
+  FRA.attach(3); // Front Right A
+  FRB.attach(4); // Front Right B
+  FLA.attach(5); // Front Left A
+  FLB.attach(6); // Front Left B
+  BRA.attach(8); // Back Right A
+  BRB.attach(9); // Back Right B
+  BLA.attach(10); // Back Left A
+  BLB.attach(11); // Back Left B
+  Serial.println(F("...Complete!"));
+  
+}
+
+
+int pos = 0;    // variable to store the servo position
+int posops = 180; // position opposite
+bool direction = false; // direction of the servo.
+
+
+unsigned long currentMillis = millis();
+unsigned long previousMillis = 0;  // will store last time LED was updated
+unsigned long previousMillis1 = 0; // Servo Timing
+unsigned long previousMillis2 = 0;
+
+void Heartbeat() {
+  // Heartbeat Code for Identifying Stableness in Code
+  // https://docs.arduino.cc/built-in-examples/digital/BlinkWithoutDelay/
+  
+  
+  if (currentMillis - previousMillis >= interval) {
+    // save the last time you blinked the LED
+    previousMillis = currentMillis;
+
+    // if the LED is off turn it on and vice-versa:
+    if (ledState == LOW) {
+      ledState = HIGH;
+    } else {
+      ledState = LOW;
+    }
+
+    // set the LED with the ledState of the variable:
+    digitalWrite(ledPin, ledState);
+  }
+}
+
+//============
+
+void Advertise() {
+  if (currentMillis - previousMillis2 >= 1000*5) {
+    previousMillis2 = currentMillis;
+    Serial.println(F("Advertising Commands - Instruction List:"));
+    Serial.println(F("Servo Code \'FRA\' Defines Front Right A"));
+    Serial.println(F("Servo Code \'FRB\' Defines Front Right B"));
+    Serial.println(F("Servo Code \'FLA\' Defines Front Left A"));
+    Serial.println(F("Servo Code \'FLB\' Defines Front Left B"));
+    Serial.println(F("Servo Code \'BRA\' Defines Back Right A"));
+    Serial.println(F("Servo Code \'BRB\' Defines Back Right B"));
+    Serial.println(F("Servo Code \'BLA\' Defines Back Left A"));
+    Serial.println(F("Servo Code \'BLB\' Defines Back Left B"));
+    Serial.println(F("Sample Code: \'<FRA_90+FRB_180>\' means Front Right A will be at 90 degrees."));
+    Serial.print(F("             \'+\' is used to append more commands into one; the max you can append is "));
+    Serial.print(MaxCommands);
+    Serial.println(F("."));
+    Serial.println(F("All commands will return with an Ack = acknowledge command and errors if it could not parse."));
+    Serial.println(F("Any value over 180 will turn into a Sweep Mode on all servo ports. Disable by specifying values under 180."));
+    Serial.print(F("This system has been running for "));
+    Serial.print((currentMillis/(1*1000L)), DEC);
+    Serial.println(F(" seconds."));
+    Serial.println(F("End of message."));
+    Serial.println(F("$"));
+  }
+}
+
+//============
+
+void ServoSweep() {
+  const int SweepInterval = 15;
+  // Test Code for Servo Sweeping in an Array.
+  if (currentMillis - previousMillis1 >= SweepInterval) { // Restrict Interval of Servo Sweep.
+    previousMillis1 = currentMillis;
+    // Sweep along with Running Loop.
+    if (pos <= 180 && !direction) { // Going up to 180.
+      posops-=1;
+      pos += 1;
+      direction = false;
+    } else if (pos >= 0) { // Going Down to 0.
+      direction = true;
+      posops+=1;
+      pos -= 1;
+    } else { // Reset to False to Begin the First If Statement.
+      direction = false;
+      Serial.print(F("Sweep Cycle Completed "));
+      Serial.println(previousMillis1/(SweepInterval*180*2));
+      Serial.println(F("$"));
+    }
+    // All Sero's Applied To
+    FRA.write(pos);
+    FRB.write(posops);
+    FLA.write(pos);
+    FLB.write(posops);
+    BRA.write(pos);
+    BRB.write(posops);
+    BLA.write(pos);
+    BLB.write(posops);
+  }
+  /* // Original Dummy Code for Testing
+  for (pos = 0; pos <= 180; pos += 1) { // goes from 0 degrees to 180 degrees
+    posops-=1;
+    // in steps of 1 degree
+    FRA.write(pos);              // tell servo to go to position in variable 'pos'
+    FRB.write(posops);
+    FLA.write(pos);
+    FLB.write(posops);
+    BRA.write(pos);
+    BRB.write(posops);
+    BLA.write(pos);
+    BLB.write(posops);
+    digitalWrite(ledPin, HIGH);
+    delay(15);                       // waits 15ms for the servo to reach the position
+  }
+  Serial.println(F("I go forward!"));
+  for (pos = 180; pos >= 0; pos -= 1) { // goes from 180 degrees to 0 degrees
+    posops+=1;
+    FRA.write(pos);              // tell servo to go to position in variable 'pos'
+    FRB.write(posops);
+    FLA.write(pos);
+    FLB.write(posops);
+    BRA.write(pos);
+    BRB.write(posops);
+    BLA.write(pos);
+    BLB.write(posops);
+    digitalWrite(ledPin, LOW);
+    delay(15);                       // waits 15ms for the servo to reach the position
+  }
+  Serial.println(F("I go backwards!"));
+  */ 
+}
+
+//============
+
+const byte numChars = 60;
+char receivedChars[numChars];
+char tempChars[numChars];        // temporary array for use when parsing
+
+// variables to hold the parsed data
+char messageFromPC[MaxCommands][MaxCommands] = {'\0'}; // There is a bug with [3][MaxCommands] I'd rather bypass the bug with unused memory
+int integerFromPC[MaxCommands] = {'\0'};
+//float floatFromPC = 0.0;
+
+boolean newData = false;
+
+// https://forum.arduino.cc/t/serial-input-basics-updated/382007/3
+void recvWithStartEndMarkers() {
+    static boolean recvInProgress = false;
+    static byte ndx = 0;
+    const char startMarker = '<';
+    const char endMarker = '>';
+    char rc;
+
+    while (Serial.available() > 0 && newData == false) {
+        rc = Serial.read();
+
+        if (recvInProgress == true) {
+            if (rc != endMarker) {
+                receivedChars[ndx] = rc;
+                ndx++;
+                if (ndx >= numChars) {
+                    ndx = numChars - 1;
+                }
+            }
+            else {
+                receivedChars[ndx] = '\0'; // terminate the string
+                recvInProgress = false;
+                ndx = 0;
+                newData = true;
+                Serial.println(F("Ack"));
+            }
+        }
+
+        else if (rc == startMarker) {
+            recvInProgress = true;
+        }
+    }
+}
+
+//============
+
+unsigned int parseLength = 0;
+void parseData() {      // split the data into its parts
+    for (int i = 0; i < numChars; i++) { // print out before parsing.
+      Serial.print(tempChars[i]);
+    }
+    Serial.println(); // end the print out.
+    char * strtokIndx; // this is used by strtok() as an index
+    bool loop = true; // loop until all messages are parsed.
+    //unsigned int loopIndex = 0;
+    parseLength = 0;
+
+    // Start first
+    strtokIndx = strtok(tempChars,"_");      // get the first part - the string
+    strcpy(messageFromPC[parseLength], strtokIndx); // copy it to messageFromPC
+
+    do {
+      //Serial.println(F("MOVING!"));
+      
+      strtokIndx = strtok(NULL, "+"); // this continues where the previous call left off
+      if (strtokIndx == NULL) { // If there is no more + then end the loop.
+        strtokIndx = strtok(NULL, "\0"); // this continues where the previous call left off
+        integerFromPC[parseLength] = atoi(strtokIndx);     // convert this part to an integer
+        loop = false; // break the loop because its the end of the string.
+        //Serial.println(F("EXITING!"));
+      } else {
+        integerFromPC[parseLength] = atoi(strtokIndx);     // convert this part to an integer
+        //Serial.println(F("CONTINUE!"));
+
+        strtokIndx = strtok(NULL,"_");      // get the first part - the string
+        strcpy(messageFromPC[parseLength+1], strtokIndx); // copy it to messageFromPC
+
+        parseLength++; // Increment Loop and apply to parseLength for later display
+        if (parseLength >= MaxCommands) {
+          loop = false; // break the loop over MaxCommands
+          Serial.println(F("You reached the max command length!"));
+        } 
+      }
+      //Serial.print(F("Parse Length: "));
+      //Serial.println(parseLength, DEC);
+      
+    } while (loop);
+     
+    
+
+    
+
+    //strtokIndx = strtok(NULL, ",");
+    //floatFromPC = atof(strtokIndx);     // convert this part to a float
+
+}
+
+//============
+
+void showParsedData() {
+    
+    for (int i = 0; i < parseLength; i++) {
+      Serial.print(F("Command #"));
+      Serial.print(i, DEC);
+      Serial.print(F(" says "));
+      Serial.print(F("Servo Code \'"));
+      Serial.print(messageFromPC[i]);
+      Serial.print(F("\' & Set Degree to \'"));
+      Serial.print(integerFromPC[i]);
+      Serial.println(F("°\'."));
+    }
+    //Serial.print("Float ");
+    //Serial.println(floatFromPC);
+}
+
+//============
+
+bool ExecuteCommands() { // Take action and set the values of the Servo's.
+  Serial.print(F("EXECUTING"));
+  for (int i = 0; i < parseLength; i++) {
+    if (integerFromPC[i] > 180) { // Anything past 180 is rejected to default
+      Serial.println(F("...EXCEPTION!"));
+      Serial.println(F("All Servo Demo Mode Enabled! Anything after 180° degrees."));
+      return true;
+    }
+    if (strncmp(messageFromPC[i], "FRA", 3) == 0) {
+      FRA.write(integerFromPC[i]);
+    } else if (strncmp(messageFromPC[i], "FRB", 3) == 0) {
+      FRB.write(integerFromPC[i]);
+    } else if (strncmp(messageFromPC[i], "FLA", 3) == 0) {
+      FLA.write(integerFromPC[i]);
+    } else if (strncmp(messageFromPC[i], "FLB", 3) == 0) {
+      FLB.write(integerFromPC[i]);
+    } else if (strncmp(messageFromPC[i], "BRA", 3) == 0) {
+      BRA.write(integerFromPC[i]);
+    } else if (strncmp(messageFromPC[i], "BRB", 3) == 0) {
+      BRB.write(integerFromPC[i]);
+    } else if (strncmp(messageFromPC[i], "BLA", 3) == 0) {
+      BLA.write(integerFromPC[i]);
+    } else if (strncmp(messageFromPC[i], "BLB", 3) == 0) {
+      BLB.write(integerFromPC[i]);
+    } else {
+      Serial.print(F("...ERROR ON COMMAND #"));
+      Serial.print(i, DEC);
+    }
+  }
+  Serial.println(F("...COMPLETE!"));
+  Serial.println(F("$"));
+  return false;
+} 
+
+//============
+
+bool DemoMode = false;
+bool NewUser = true;
+void loop() {
+  currentMillis = millis(); // update millis
+  Heartbeat(); // Ping LED.
+  //ServoSweep(); // Servo Sweeping Demonstration for all Ports.
+  //Advertise(); // Advertise in Serial for command instructions for users.
+
+  recvWithStartEndMarkers(); // look for commands.
+  if (newData == true) {
+        strcpy(tempChars, receivedChars);
+            // this temporary copy is necessary to protect the original data
+            //   because strtok() used in parseData() replaces the commas with \0
+        parseData();
+        showParsedData();
+        newData = false;
+
+        DemoMode = ExecuteCommands(); //Execute the Servo Positions.
+        NewUser = false;
+  }
+
+  if (DemoMode) { // Sweep Mode Because they didn't know what they were doing.
+    ServoSweep();
+  }
+  if (NewUser) { // Advertise for new user who hasn't entered anything useful.
+    Advertise();
+  }
+  
+  
+}
+
+
